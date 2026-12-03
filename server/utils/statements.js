@@ -105,6 +105,46 @@ function partSettleableAt(order, sub) {
 }
 
 /**
+ * Determines whether a sub-order part counts as a Cartex direct sale.
+ * Rule:
+ *  - Must have sellerId == null (Cartex direct part)
+ *  - Must have status === 'delivered'
+ *  - Payment check:
+ *      - COD: requires sub.codCollected === true
+ *      - Online: requires order.paymentStatus === 'paid'
+ *  - Optional monthKey: if provided, requires order.createdAt to fall within that IST month
+ * @param {object} order
+ * @param {object} sub
+ * @param {string} [monthKey]
+ * @returns {boolean}
+ */
+function isCartexDirectSale(order, sub, monthKey) {
+  if (!order || !sub) return false;
+  if (sub.sellerId !== null && sub.sellerId !== undefined) return false;
+  if (sub.status !== 'delivered') return false;
+
+  const paymentMethod = (order.paymentMethod || '').toLowerCase();
+  let paymentValid = false;
+  if (paymentMethod === 'cod') {
+    paymentValid = sub.codCollected === true;
+  } else if (paymentMethod === 'online') {
+    paymentValid = order.paymentStatus === 'paid';
+  }
+  if (!paymentValid) return false;
+
+  if (monthKey !== undefined) {
+    if (!order.createdAt) return false;
+    try {
+      return istMonthKey(order.createdAt) === monthKey;
+    } catch {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+/**
  * Builds the line item for a settleable part. All money arithmetic is performed in paise.
  * @param {object} order
  * @param {object} sub
@@ -195,6 +235,7 @@ module.exports = {
   istMonthBounds,
   isMonthClosable,
   partSettleableAt,
+  isCartexDirectSale,
   partLine,
   computeStatement
 };

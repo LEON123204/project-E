@@ -26,7 +26,6 @@ import {
   Lock,
   ChevronDown,
   Info,
-  DollarSign,
   AlertTriangle,
   History,
   X,
@@ -488,7 +487,7 @@ const AdminCommissions = () => {
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
             <span className="text-xs font-semibold text-slate-400 block mb-1">Cartex Direct Sales</span>
             <div className="text-xl sm:text-2xl font-extrabold text-slate-100">{formatRupees(cartexDirect.gross)}</div>
-            <span className="text-[11px] text-slate-400 mt-1 block">{cartexDirect.parts} parts (by order date)</span>
+            <span className="text-[11px] text-slate-400 mt-1 block">{cartexDirect.parts} {cartexDirect.parts === 1 ? 'part' : 'parts'} — Delivered and paid sales, by order date</span>
           </div>
         </div>
 
@@ -557,9 +556,12 @@ const AdminCommissions = () => {
                             {s.totals.codCashHeld > 0 ? formatRupees(s.totals.codCashHeld) : '—'}
                           </td>
                           <td className="py-3.5 px-4 text-right font-bold">
-                            <span className={netInfo.direction === 'payable' ? 'text-emerald-400' : (netInfo.direction === 'receivable' ? 'text-amber-400' : 'text-slate-400')}>
-                              {netInfo.text}
-                            </span>
+                            <div className={netInfo.direction === 'payable' ? 'text-emerald-400' : (netInfo.direction === 'receivable' ? 'text-amber-400' : 'text-slate-400')}>
+                              {netInfo.direction === 'neutral' ? 'Nothing due (₹0.00)' : netInfo.signedAmountText}
+                            </div>
+                            {netInfo.shortHint && (
+                              <div className="text-[10px] font-medium text-slate-400">{netInfo.shortHint}</div>
+                            )}
                           </td>
                           <td className="py-3.5 px-4 text-center">
                             {renderStatusBadge(s.status)}
@@ -619,9 +621,14 @@ const AdminCommissions = () => {
                       )}
                       <div className="flex items-center justify-between pt-2 border-t border-slate-800 font-bold">
                         <span className="text-slate-300">Net:</span>
-                        <span className={netInfo.direction === 'payable' ? 'text-emerald-400' : (netInfo.direction === 'receivable' ? 'text-amber-400' : 'text-slate-400')}>
-                          {netInfo.text}
-                        </span>
+                        <div className="text-right">
+                          <span className={netInfo.direction === 'payable' ? 'text-emerald-400' : (netInfo.direction === 'receivable' ? 'text-amber-400' : 'text-slate-400')}>
+                            {netInfo.direction === 'neutral' ? 'Nothing due (₹0.00)' : netInfo.signedAmountText}
+                          </span>
+                          {netInfo.shortHint && (
+                            <span className="block text-[10px] font-medium text-slate-400">{netInfo.shortHint}</span>
+                          )}
+                        </div>
                       </div>
                       {s.status === 'closed' && (
                         <div className="pt-2">

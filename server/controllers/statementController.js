@@ -9,6 +9,7 @@ const {
   istMonthBounds,
   isMonthClosable,
   partSettleableAt,
+  isCartexDirectSale,
   partLine,
   computeStatement
 } = require('../utils/statements');
@@ -284,17 +285,17 @@ async function getAdminCommissions(req, res, next) {
     }
 
     // Cartex direct (sellerId == null) in this month
-    // Uses order.createdAt within the month bounds
+    // Uses order.createdAt within the month bounds and requires delivered + (COD collected or online paid)
     const directOrders = await Order.find({
       createdAt: { $gte: bounds.start, $lt: bounds.end },
       'subOrders.sellerId': null
-    }).select('subOrders').lean();
+    }).select('paymentMethod paymentStatus createdAt subOrders').lean();
 
     let cartexDirectPaise = 0;
     let cartexDirectParts = 0;
     for (const o of directOrders) {
       for (const sub of (o.subOrders || [])) {
-        if (!sub.sellerId) {
+        if (isCartexDirectSale(o, sub, monthKey)) {
           cartexDirectParts += 1;
           cartexDirectPaise += Math.round((sub.subtotal || 0) * 100);
         }

@@ -12,7 +12,7 @@ import {
   normalizeEarnings
 } from '../../utils/earningsFormat';
 import {
-  DollarSign,
+  IndianRupee,
   Calendar,
   AlertCircle,
   RefreshCw,
@@ -241,7 +241,7 @@ const SellerEarnings = () => {
           <div>
             <div className="flex items-center gap-2 mb-1">
               <div className="p-2 bg-indigo-500/10 rounded-lg border border-indigo-500/20">
-                <DollarSign size={20} className="text-indigo-400" />
+                <IndianRupee size={20} className="text-indigo-400" />
               </div>
               <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-100">Seller Earnings</h1>
             </div>
@@ -371,8 +371,11 @@ const SellerEarnings = () => {
             <div>
               <span className="text-xs font-semibold text-slate-400 block mb-1">Net Settlement</span>
               <div className={`text-xl sm:text-2xl font-extrabold ${netInfo.direction === 'payable' ? 'text-emerald-400' : (netInfo.direction === 'receivable' ? 'text-amber-400' : 'text-slate-100')}`}>
-                {netInfo.amountText}
+                {netInfo.signedAmountText}
               </div>
+              {netInfo.shortHint && (
+                <span className="text-xs text-slate-400 font-medium block mt-0.5">{netInfo.shortHint}</span>
+              )}
             </div>
             <div className="text-xs font-semibold mt-2 pt-2 border-t border-slate-800 text-slate-300">
               {netInfo.text}
@@ -389,8 +392,8 @@ const SellerEarnings = () => {
         <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl">
           <div className="p-5 border-b border-slate-800 flex items-center justify-between">
             <div>
-              <h2 className="text-base sm:text-lg font-bold text-slate-100">Settled Order Items ({lines.length})</h2>
-              <p className="text-xs text-slate-400 mt-0.5">List of delivered parts counted towards this month's statement.</p>
+              <h2 className="text-base sm:text-lg font-bold text-slate-100">Items counted this month ({lines.length})</h2>
+              <p className="text-xs text-slate-400 mt-0.5">Delivered parts counted toward this month&apos;s statement.</p>
             </div>
             {linesTruncated && (
               <span className="text-xs bg-amber-500/15 text-amber-400 border border-amber-500/30 px-2.5 py-1 rounded-full font-semibold">
@@ -452,9 +455,12 @@ const SellerEarnings = () => {
                             {line.codCashHeld > 0 ? formatRupees(line.codCashHeld) : '—'}
                           </td>
                           <td className="py-3 px-4 text-right font-bold text-slate-100">
-                            <span className={lineNet.direction === 'payable' ? 'text-emerald-400' : (lineNet.direction === 'receivable' ? 'text-amber-400' : 'text-slate-300')}>
-                              {lineNet.amountText}
-                            </span>
+                            <div className={lineNet.direction === 'payable' ? 'text-emerald-400' : (lineNet.direction === 'receivable' ? 'text-amber-400' : 'text-slate-300')}>
+                              {lineNet.signedAmountText}
+                            </div>
+                            {lineNet.shortHint && (
+                              <div className="text-[10px] font-medium text-slate-400">{lineNet.shortHint}</div>
+                            )}
                           </td>
                         </tr>
                       );
@@ -499,9 +505,14 @@ const SellerEarnings = () => {
                       )}
                       <div className="flex items-center justify-between pt-2 border-t border-slate-800 font-bold">
                         <span className="text-slate-300">Net:</span>
-                        <span className={lineNet.direction === 'payable' ? 'text-emerald-400' : (lineNet.direction === 'receivable' ? 'text-amber-400' : 'text-slate-100')}>
-                          {lineNet.amountText}
-                        </span>
+                        <div className="text-right">
+                          <span className={lineNet.direction === 'payable' ? 'text-emerald-400' : (lineNet.direction === 'receivable' ? 'text-amber-400' : 'text-slate-100')}>
+                            {lineNet.signedAmountText}
+                          </span>
+                          {lineNet.shortHint && (
+                            <span className="block text-[10px] font-medium text-slate-400">{lineNet.shortHint}</span>
+                          )}
+                        </div>
                       </div>
                     </div>
                   );

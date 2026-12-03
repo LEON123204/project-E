@@ -48,26 +48,37 @@ console.log('[MOCK] Starting earningsFormat unit tests...');
 {
   const sPos = netLabel(1799.1, 'seller');
   assert.strictEqual(sPos.text, 'Cartex pays you ₹1,799.10');
+  assert.strictEqual(sPos.signedAmountText, '+₹1,799.10');
+  assert.strictEqual(sPos.shortHint, 'owed to you');
   assert.strictEqual(sPos.direction, 'payable');
 
   const sNeg = netLabel(-359.82, 'seller');
   assert.strictEqual(sNeg.text, 'You owe Cartex ₹359.82');
+  assert.strictEqual(sNeg.signedAmountText, '-₹359.82');
+  assert.strictEqual(sNeg.shortHint, 'you owe');
   assert.strictEqual(sNeg.direction, 'receivable');
 
   const sZero = netLabel(0, 'seller');
   assert.strictEqual(sZero.text, 'Nothing due');
+  assert.strictEqual(sZero.signedAmountText, '₹0.00');
+  assert.strictEqual(sZero.shortHint, '');
   assert.strictEqual(sZero.direction, 'neutral');
 
   const aPos = netLabel(1799.1, 'admin');
   assert.strictEqual(aPos.text, 'Payable to seller (₹1,799.10)');
+  assert.strictEqual(aPos.signedAmountText, '+₹1,799.10');
+  assert.strictEqual(aPos.shortHint, 'Payable to seller');
   assert.strictEqual(aPos.direction, 'payable');
 
   const aNeg = netLabel(-359.82, 'admin');
   assert.strictEqual(aNeg.text, 'Receivable from seller (₹359.82)');
+  assert.strictEqual(aNeg.signedAmountText, '-₹359.82');
+  assert.strictEqual(aNeg.shortHint, 'Receivable from seller');
   assert.strictEqual(aNeg.direction, 'receivable');
 
   const aZero = netLabel(0, 'admin');
   assert.strictEqual(aZero.text, 'Nothing due');
+  assert.strictEqual(aZero.signedAmountText, '₹0.00');
   console.log('[MOCK] ✓ netLabel directions and values passed');
 }
 

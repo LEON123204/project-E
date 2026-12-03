@@ -16,7 +16,7 @@ import {
   ChevronDown,
   Store,
   Package,
-  DollarSign
+  IndianRupee
 } from 'lucide-react';
 
 const Navbar = () => {
@@ -161,7 +161,7 @@ const Navbar = () => {
                           onClick={() => setProfileDropdownOpen(false)}
                           className="flex items-center gap-2 px-4 py-2 text-sm text-emerald-400 hover:bg-slate-850 hover:text-emerald-300 transition-smooth"
                         >
-                          <DollarSign size={16} />
+                          <IndianRupee size={16} />
                           Earnings
                         </Link>
                       </>
@@ -354,8 +354,9 @@ const Navbar = () => {
                     <Link
                       to="/seller/earnings"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="block text-emerald-400 hover:text-emerald-300 hover:bg-slate-900/60 text-base font-medium py-3 px-2 rounded-xl transition-smooth"
+                      className="flex items-center gap-2 text-emerald-400 hover:text-emerald-300 hover:bg-slate-900/60 text-base font-medium py-3 px-2 rounded-xl transition-smooth"
                     >
+                      <IndianRupee size={16} />
                       Earnings
                     </Link>
                   </>

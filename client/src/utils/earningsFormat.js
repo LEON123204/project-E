@@ -108,7 +108,9 @@ export function netLabel(net, perspective = 'seller') {
     return {
       text: 'Nothing due',
       direction: 'neutral',
-      amountText: '₹0.00'
+      amountText: '₹0.00',
+      signedAmountText: '₹0.00',
+      shortHint: ''
     };
   }
 
@@ -117,13 +119,17 @@ export function netLabel(net, perspective = 'seller') {
       return {
         text: `Cartex pays you ${absStr}`,
         direction: 'payable',
-        amountText: absStr
+        amountText: absStr,
+        signedAmountText: `+${absStr}`,
+        shortHint: 'owed to you'
       };
     } else {
       return {
         text: `You owe Cartex ${absStr}`,
         direction: 'receivable',
-        amountText: absStr
+        amountText: absStr,
+        signedAmountText: `-${absStr}`,
+        shortHint: 'you owe'
       };
     }
   } else {
@@ -132,13 +138,17 @@ export function netLabel(net, perspective = 'seller') {
       return {
         text: `Payable to seller (${absStr})`,
         direction: 'payable',
-        amountText: absStr
+        amountText: absStr,
+        signedAmountText: `+${absStr}`,
+        shortHint: 'Payable to seller'
       };
     } else {
       return {
         text: `Receivable from seller (${absStr})`,
         direction: 'receivable',
-        amountText: absStr
+        amountText: absStr,
+        signedAmountText: `-${absStr}`,
+        shortHint: 'Receivable from seller'
       };
     }
   }

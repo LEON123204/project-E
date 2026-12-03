@@ -19,7 +19,8 @@ import {
   Clock,
   CheckCircle,
   XCircle,
-  Package
+  Package,
+  IndianRupee
 } from 'lucide-react';
 
 // ─── Status badge helper ──────────────────────────────────────────────────────
@@ -258,6 +259,13 @@ const SellerDashboard = () => {
             >
               <Package size={16} />
               My Orders
+            </Link>
+            <Link
+              to="/seller/earnings"
+              className="w-full sm:w-auto bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 font-bold py-2.5 px-5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition-all duration-200"
+            >
+              <IndianRupee size={16} />
+              Earnings
             </Link>
             <button
               id="seller-add-product-btn"
@@ -529,7 +537,7 @@ const SellerDashboard = () => {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] text-slate-400 uppercase font-semibold">Discount %</label>
+                  <label className="text-[10px] text-slate-400 uppercase font-semibold">Sale badge %</label>
                   <input
                     id="seller-product-discount"
                     type="number" min="0" max="100"
@@ -538,6 +546,9 @@ const SellerDashboard = () => {
                     placeholder="0"
                     className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl py-2 px-3 text-sm text-slate-100 outline-none"
                   />
+                  <p className="text-[10px] text-slate-400 leading-tight">
+                    Shown as a &apos;% off&apos; label on the product. It does not change the price customers pay.
+                  </p>
                 </div>
               </div>
 

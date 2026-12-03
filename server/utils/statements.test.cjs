@@ -7,6 +7,7 @@ const {
   istMonthBounds,
   isMonthClosable,
   partSettleableAt,
+  isCartexDirectSale,
   partLine,
   computeStatement
 } = require('./statements');
@@ -228,6 +229,110 @@ console.log('[MOCK] Starting statements utility unit tests...');
   );
 
   console.log('[MOCK] ✓ 2000 randomized property tests passed');
+}
+
+// 7. isCartexDirectSale tests
+{
+  const sellerId = '6aeea0a6db96712a914b76f0';
+  const cases = [
+    {
+      name: 'delivered + collected COD counted',
+      order: { paymentMethod: 'cod', paymentStatus: 'pending', createdAt: new Date('2026-11-10T10:00:00Z') },
+      sub: { sellerId: null, status: 'delivered', codCollected: true, subtotal: 500 },
+      month: '2026-11',
+      expected: true
+    },
+    {
+      name: 'delivered + online paid counted',
+      order: { paymentMethod: 'online', paymentStatus: 'paid', createdAt: new Date('2026-11-10T10:00:00Z') },
+      sub: { sellerId: null, status: 'delivered', codCollected: false, subtotal: 500 },
+      month: '2026-11',
+      expected: true
+    },
+    {
+      name: 'delivered COD uncollected excluded',
+      order: { paymentMethod: 'cod', paymentStatus: 'pending', createdAt: new Date('2026-11-10T10:00:00Z') },
+      sub: { sellerId: null, status: 'delivered', codCollected: false, subtotal: 500 },
+      month: '2026-11',
+      expected: false
+    },
+    {
+      name: 'online unpaid (pending) excluded',
+      order: { paymentMethod: 'online', paymentStatus: 'pending', createdAt: new Date('2026-11-10T10:00:00Z') },
+      sub: { sellerId: null, status: 'delivered', codCollected: false, subtotal: 500 },
+      month: '2026-11',
+      expected: false
+    },
+    {
+      name: 'pending status excluded',
+      order: { paymentMethod: 'online', paymentStatus: 'paid', createdAt: new Date('2026-11-10T10:00:00Z') },
+      sub: { sellerId: null, status: 'pending', codCollected: false, subtotal: 500 },
+      month: '2026-11',
+      expected: false
+    },
+    {
+      name: 'shipped status excluded',
+      order: { paymentMethod: 'online', paymentStatus: 'paid', createdAt: new Date('2026-11-10T10:00:00Z') },
+      sub: { sellerId: null, status: 'shipped', codCollected: false, subtotal: 500 },
+      month: '2026-11',
+      expected: false
+    },
+    {
+      name: 'cancelled status excluded',
+      order: { paymentMethod: 'online', paymentStatus: 'paid', createdAt: new Date('2026-11-10T10:00:00Z') },
+      sub: { sellerId: null, status: 'cancelled', codCollected: false, subtotal: 500 },
+      month: '2026-11',
+      expected: false
+    },
+    {
+      name: 'seller part (non-null sellerId) excluded',
+      order: { paymentMethod: 'online', paymentStatus: 'paid', createdAt: new Date('2026-11-10T10:00:00Z') },
+      sub: { sellerId, status: 'delivered', codCollected: false, subtotal: 500 },
+      month: '2026-11',
+      expected: false
+    },
+    {
+      name: 'createdAt 2026-10-31T18:29:59Z is 2026-10 IST (excluded from 2026-11)',
+      order: { paymentMethod: 'online', paymentStatus: 'paid', createdAt: new Date('2026-10-31T18:29:59Z') },
+      sub: { sellerId: null, status: 'delivered', codCollected: false, subtotal: 500 },
+      month: '2026-11',
+      expected: false
+    },
+    {
+      name: 'createdAt 2026-10-31T18:29:59Z is 2026-10 IST (counted in 2026-10)',
+      order: { paymentMethod: 'online', paymentStatus: 'paid', createdAt: new Date('2026-10-31T18:29:59Z') },
+      sub: { sellerId: null, status: 'delivered', codCollected: false, subtotal: 500 },
+      month: '2026-10',
+      expected: true
+    },
+    {
+      name: 'createdAt 2026-10-31T18:30:00Z is 2026-11 IST (counted in 2026-11)',
+      order: { paymentMethod: 'online', paymentStatus: 'paid', createdAt: new Date('2026-10-31T18:30:00Z') },
+      sub: { sellerId: null, status: 'delivered', codCollected: false, subtotal: 500 },
+      month: '2026-11',
+      expected: true
+    },
+    {
+      name: 'empty/null order or sub excluded',
+      order: null,
+      sub: null,
+      month: '2026-11',
+      expected: false
+    },
+    {
+      name: 'empty objects excluded',
+      order: {},
+      sub: {},
+      month: undefined,
+      expected: false
+    }
+  ];
+
+  for (const c of cases) {
+    const actual = isCartexDirectSale(c.order, c.sub, c.month);
+    assert.strictEqual(actual, c.expected, `Failed case: ${c.name}`);
+    console.log(`[MOCK] PASS isCartexDirectSale: ${c.name} => ${actual}`);
+  }
 }
 
 console.log('[MOCK] ALL STATEMENTS UNIT TESTS PASSED!');
