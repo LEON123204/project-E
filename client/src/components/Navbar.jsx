@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { animate, createScope, cleanInlineStyles } from 'animejs';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
@@ -21,7 +22,7 @@ import {
 
 const Navbar = () => {
   const { user, logout, isAuthenticated, isAdmin, isSeller } = useAuth();
-  const { cartCount } = useCart();
+  const { cartCount, cartAddTick } = useCart();
   const { wishlist } = useWishlist();
   const navigate = useNavigate();
   const location = useLocation();
@@ -30,6 +31,44 @@ const Navbar = () => {
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const { showPrompt } = useLoginPrompt();
+
+  const navScopeRef = useRef(null);
+  const desktopBadgeRef = useRef(null);
+  const mobileBadgeRef = useRef(null);
+  const prevAddTickRef = useRef(cartAddTick);
+
+  // Bounce cart badges only on an explicit successful add-to-cart signal
+  useEffect(() => {
+    if (cartAddTick === 0 || cartAddTick === prevAddTickRef.current) {
+      prevAddTickRef.current = cartAddTick;
+      return;
+    }
+    prevAddTickRef.current = cartAddTick;
+
+    if (typeof window === 'undefined') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+
+    const targets = [desktopBadgeRef.current, mobileBadgeRef.current].filter(Boolean);
+    if (targets.length === 0) return;
+
+    let scope = null;
+    try {
+      scope = createScope({ root: navScopeRef }).add(() => {
+        animate(targets, {
+          scale: [1, 1.35, 0.9, 1.12, 1],
+          duration: 420,
+          ease: 'outQuad',
+          onComplete: (self) => cleanInlineStyles(self)
+        });
+      });
+    } catch {
+      // Keep badges visible if animation fails
+    }
+
+    return () => {
+      if (scope) scope.revert();
+    };
+  }, [cartAddTick]);
 
   const handleTrackOrderClick = (e) => {
     if (!isAuthenticated) {
@@ -58,7 +97,7 @@ const Navbar = () => {
   };
 
   return (
-    <nav className="sticky top-0 z-40 bg-slate-950/85 backdrop-blur-md border-b border-slate-900">
+    <nav ref={navScopeRef} className="sticky top-0 z-40 bg-slate-950/85 backdrop-blur-md border-b border-slate-900">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
@@ -108,7 +147,10 @@ const Navbar = () => {
             <Link to="/cart" className="relative p-2 text-slate-300 hover:text-indigo-400 transition-smooth">
               <ShoppingBag size={20} />
               {cartCount > 0 && (
-                <span className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-indigo-500 text-[10px] font-bold text-white">
+                <span
+                  ref={desktopBadgeRef}
+                  className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-indigo-500 text-[10px] font-bold text-white"
+                >
                   {cartCount}
                 </span>
               )}
@@ -225,7 +267,10 @@ const Navbar = () => {
             <Link to="/cart" className="relative text-slate-300 hover:text-indigo-400 p-1">
               <ShoppingBag size={20} />
               {cartCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-indigo-500 text-[9px] font-bold text-white animate-pulse">
+                <span
+                  ref={mobileBadgeRef}
+                  className="absolute -top-1.5 -right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-indigo-500 text-[9px] font-bold text-white"
+                >
                   {cartCount}
                 </span>
               )}

@@ -14,6 +14,7 @@ export const CartProvider = ({ children }) => {
   const { user, isAuthenticated } = useAuth();
   const [cartItems, setCartItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [cartAddTick, setCartAddTick] = useState(0);
 
   // Fetch or initialize cart
   useEffect(() => {
@@ -84,6 +85,7 @@ export const CartProvider = ({ children }) => {
           quantity
         });
         setCartItems(response.data.cart.items);
+        setCartAddTick((tick) => tick + 1);
         return { success: true };
       } catch (error) {
         const message = error.response?.data?.message || error.message || 'Failed to add to database cart';
@@ -117,6 +119,7 @@ export const CartProvider = ({ children }) => {
       }
       const finalItems = sanitizeCartItems(updatedItems);
       setCartItems(finalItems);
+      setCartAddTick((tick) => tick + 1);
       return { success: true };
     }
   };
@@ -188,7 +191,8 @@ export const CartProvider = ({ children }) => {
         removeFromCart,
         clearCart,
         cartCount,
-        cartTotal
+        cartTotal,
+        cartAddTick
       }}
     >
       {children}

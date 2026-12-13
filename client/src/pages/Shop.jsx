@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
+import { animate, createScope, stagger, cleanInlineStyles } from 'animejs';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
@@ -9,6 +10,9 @@ import { useCompare } from '../context/CompareContext';
 import useDebounce from '../hooks/useDebounce';
 import { ProductCardSkeleton } from '../components/SkeletonLoader';
 import { Heart, ShoppingCart, Star, Filter, RotateCcw, ChevronLeft, ChevronRight, X, ArrowLeftRight, Check } from 'lucide-react';
+
+// Tracks whether the Shop grid entrance stagger has played in this app session
+let hasPlayedShopGridEntrance = false;
 
 const Shop = () => {
   const { user } = useAuth();
@@ -40,6 +44,7 @@ const Shop = () => {
   const [totalProducts, setTotalProducts] = useState(0);
   const [loading, setLoading] = useState(true);
   const [addingToCartId, setAddingToCartId] = useState(null);
+  const gridRef = useRef(null);
 
   // Sync Search state if URL parameter changes (e.g. searching from navbar)
   useEffect(() => {
@@ -99,6 +104,58 @@ const Shop = () => {
   useEffect(() => {
     setPage(1);
   }, [debouncedSearch, category, minPrice, maxPrice, rating, sort]);
+
+  // First-load product grid stagger animation (per app session, StrictMode-safe)
+  useLayoutEffect(() => {
+    if (loading || products.length === 0 || hasPlayedShopGridEntrance) return;
+    if (typeof window === 'undefined') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      hasPlayedShopGridEntrance = true;
+      return;
+    }
+
+    const gridEl = gridRef.current;
+    if (!gridEl) return;
+    const cards = gridEl.querySelectorAll('[data-shop-card]');
+    if (!cards.length) return;
+
+    let cancelled = false;
+    let scope = null;
+    // Defer marking played past React StrictMode's synchronous double-invoke cleanup
+    const commitTimer = setTimeout(() => {
+      if (!cancelled) {
+        hasPlayedShopGridEntrance = true;
+      }
+    }, 0);
+
+    try {
+      const step = cards.length > 1 ? Math.min(35, Math.floor(240 / (cards.length - 1))) : 0;
+      gridEl.classList.add('shop-staggering');
+      scope = createScope({ root: gridRef }).add(() => {
+        animate(cards, {
+          opacity: [0, 1],
+          translateY: [16, 0],
+          duration: 400,
+          delay: stagger(step),
+          ease: 'outCubic',
+          onComplete: (self) => {
+            cleanInlineStyles(self);
+            gridEl.classList.remove('shop-staggering');
+            hasPlayedShopGridEntrance = true;
+          }
+        });
+      });
+    } catch {
+      gridEl.classList.remove('shop-staggering');
+    }
+
+    return () => {
+      cancelled = true;
+      clearTimeout(commitTimer);
+      gridEl.classList.remove('shop-staggering');
+      if (scope) scope.revert();
+    };
+  }, [loading, products]);
 
   const handleResetFilters = () => {
     setSearch('');
@@ -345,10 +402,11 @@ const Shop = () => {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-5">
+              <div ref={gridRef} className="grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-5">
                 {products.map((product) => (
                   <div
                     key={product._id}
+                    data-shop-card
                     className="group bg-slate-900/50 hover:bg-slate-900 border border-slate-900 hover:border-slate-800 rounded-2xl overflow-hidden shadow-2xl flex flex-col justify-between h-[19rem] sm:h-[25rem] transition-smooth hover:translate-y-[-4px]"
                   >
                     {/* Thumbnail & Wishlist */}
