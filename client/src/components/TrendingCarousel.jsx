@@ -7,6 +7,7 @@ import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import { useWishlist } from "../context/WishlistContext";
+import { useHeartPop } from "../hooks/useHeartPop";
 import { useToast } from "../context/ToastContext";
 
 const TrendingCarousel = () => {
@@ -14,6 +15,7 @@ const TrendingCarousel = () => {
   const { user } = useAuth();
   const { addToCart } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
+  const { triggerHeartPop } = useHeartPop();
   const { showToast } = useToast();
 
   const [products, setProducts] = useState([]);
@@ -192,11 +194,15 @@ const TrendingCarousel = () => {
     }
   };
 
-  const handleToggleWishlist = (e, productId) => {
+  const handleToggleWishlist = async (e, productId) => {
     e.stopPropagation();
     e.preventDefault();
     if (isDragging.current) return;
-    toggleWishlist(productId);
+    const target = e.currentTarget;
+    const res = await toggleWishlist(productId);
+    if (res?.success && res.added) {
+      triggerHeartPop(target);
+    }
   };
 
   const scrollPrev = useCallback(() => {

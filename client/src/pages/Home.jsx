@@ -4,6 +4,7 @@ import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import { useWishlist } from "../context/WishlistContext";
+import { useHeartPop } from "../hooks/useHeartPop";
 import { useToast } from "../context/ToastContext";
 import { Heart, ShoppingCart, Star, ArrowRight, Truck, ShieldCheck, Percent, PackageCheck } from "lucide-react";
 import { ProductCardSkeleton } from "../components/SkeletonLoader";
@@ -73,6 +74,7 @@ const Home = () => {
   const { user } = useAuth();
   const { addToCart } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
+  const { triggerHeartPop } = useHeartPop();
   const { showToast } = useToast();
 
   const [products, setProducts] = useState([]);
@@ -693,7 +695,11 @@ const Home = () => {
                       />
                     </Link>
                     <button
-                      onClick={() => toggleWishlist(product._id)}
+                      onClick={async (e) => {
+                        const target = e.currentTarget;
+                        const res = await toggleWishlist(product._id);
+                        if (res?.success && res.added) triggerHeartPop(target);
+                      }}
                       className="absolute top-3 right-3 p-2 rounded-full bg-slate-950/80 border border-slate-850 hover:bg-slate-900 text-slate-300 hover:text-red-400 transition-smooth z-20"
                     >
                       <Heart

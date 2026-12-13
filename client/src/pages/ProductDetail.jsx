@@ -4,6 +4,7 @@ import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
+import { useHeartPop } from '../hooks/useHeartPop';
 import { useLoginPrompt } from '../context/LoginPromptContext';
 import { useToast } from '../context/ToastContext';
 import { useCompare } from '../context/CompareContext';
@@ -16,6 +17,7 @@ const ProductDetail = () => {
   const { isAuthenticated, user } = useAuth();
   const { addToCart } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
+  const { triggerHeartPop } = useHeartPop();
   const { showPrompt } = useLoginPrompt();
   const { showToast } = useToast();
   const { toggle: toggleCompare, has: isInCompare } = useCompare();
@@ -213,7 +215,11 @@ const ProductDetail = () => {
                 className="w-full h-full object-cover"
               />
               <button
-                onClick={() => toggleWishlist(product._id)}
+                onClick={async (e) => {
+                  const target = e.currentTarget;
+                  const res = await toggleWishlist(product._id);
+                  if (res?.success && res.added) triggerHeartPop(target);
+                }}
                 className="absolute top-4 right-4 p-3 rounded-full bg-slate-950/80 border border-slate-800 hover:bg-slate-900 text-slate-300 hover:text-red-400 transition-smooth shadow-lg"
               >
                 <Heart

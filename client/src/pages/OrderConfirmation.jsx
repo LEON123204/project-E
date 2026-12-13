@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { useParams, useLocation, useNavigate, Link } from 'react-router-dom';
+import { animate, createScope, cleanInlineStyles } from 'animejs';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
@@ -32,6 +33,16 @@ const OrderConfirmation = () => {
   const [order, setOrder] = useState(location.state?.order || null);
   const [loading, setLoading] = useState(!location.state?.order);
   const [error, setError] = useState('');
+  const checkBadgeRef = useRef(null);
+  const hasPlayedCheckmarkRef = useRef(false);
+
+  const isOrderSuccessful = Boolean(
+    !loading &&
+    !error &&
+    order &&
+    order.orderStatus !== 'cancelled' &&
+    (order.paymentMethod === 'cod' || order.paymentStatus === 'paid')
+  );
 
   // Recommendation states
   const [recommendations, setRecommendations] = useState([]);
@@ -63,6 +74,53 @@ const OrderConfirmation = () => {
 
     fetchOrderDetails();
   }, [id, order, location]);
+
+  // SVG stroke draw for successful order confirmation (once per page load)
+  useLayoutEffect(() => {
+    if (!isOrderSuccessful || hasPlayedCheckmarkRef.current) return;
+    if (typeof window === 'undefined') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      hasPlayedCheckmarkRef.current = true;
+      return;
+    }
+
+    const container = checkBadgeRef.current;
+    if (!container) return;
+    const strokes = Array.from(container.querySelectorAll('[data-checkmark-stroke]'));
+    if (strokes.length === 0) return;
+
+    let cancelled = false;
+    let scope = null;
+    const commitTimer = setTimeout(() => {
+      if (!cancelled) {
+        hasPlayedCheckmarkRef.current = true;
+      }
+    }, 0);
+
+    try {
+      scope = createScope({ root: checkBadgeRef }).add(() => {
+        strokes.forEach((el, idx) => {
+          const len = typeof el.getTotalLength === 'function' ? el.getTotalLength() : 64;
+          animate(el, {
+            strokeDasharray: len,
+            strokeDashoffset: [len, 0],
+            duration: idx === 0 ? 380 : 280,
+            delay: idx === 0 ? 0 : 220,
+            ease: 'outCubic',
+            onComplete: (self) => cleanInlineStyles(self)
+          });
+        });
+      });
+    } catch {
+      // Keep SVG checkmark visible if animation fails
+    }
+
+    return () => {
+      cancelled = true;
+      clearTimeout(commitTimer);
+      if (scope) scope.revert();
+    };
+  }, [isOrderSuccessful]);
 
   // Fetch Category-Based Product Recommendations
   useEffect(() => {
@@ -197,8 +255,23 @@ const OrderConfirmation = () => {
           <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
 
           {/* Animated Success Badge */}
-          <div className="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 rounded-full animate-bounce shadow-lg shadow-emerald-500/10">
-            <CheckCircle className="w-10 h-10 sm:w-12 sm:h-12" />
+          <div
+            ref={checkBadgeRef}
+            className="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 rounded-full shadow-lg shadow-emerald-500/10"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="w-10 h-10 sm:w-12 sm:h-12"
+              aria-hidden="true"
+            >
+              <circle data-checkmark-stroke cx="12" cy="12" r="10" />
+              <path data-checkmark-stroke d="m9 12 2 2 4-4" />
+            </svg>
           </div>
 
           <div className="space-y-2">
