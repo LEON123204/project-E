@@ -70,6 +70,17 @@ const Navbar = () => {
     };
   }, [cartAddTick]);
 
+  const mobileSearchRef = useRef(null);
+
+  const handleMobileSearchSubmit = (e) => {
+    e.preventDefault();
+    const trimmed = searchQuery.trim();
+    setSearchQuery(trimmed);
+    navigate(trimmed ? `/shop?search=${encodeURIComponent(trimmed)}` : '/shop?search=');
+    mobileSearchRef.current?.blur();
+    setMobileMenuOpen(false);
+  };
+
   const handleTrackOrderClick = (e) => {
     if (!isAuthenticated) {
       e.preventDefault();
@@ -292,20 +303,18 @@ const Navbar = () => {
 
           {/* Mobile Search Bar */}
           <form
-            onSubmit={(e) => {
-              handleSearchSubmit(e);
-              setMobileMenuOpen(false);
-            }}
+            onSubmit={handleMobileSearchSubmit}
             className="relative mb-3"
           >
             <input
-              type="text"
+              ref={mobileSearchRef}
+              type="search"
               placeholder="Search products..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full bg-slate-900 border border-slate-800 focus:border-indigo-500 rounded-full py-2.5 pl-4 pr-10 text-sm text-slate-100 placeholder-slate-500 outline-none transition-smooth"
             />
-            <button type="submit" className="absolute right-3 top-2.5 text-slate-500 hover:text-indigo-400">
+            <button type="submit" aria-label="Search products" className="absolute right-3 top-2.5 text-slate-500 hover:text-indigo-400">
               <Search size={18} />
             </button>
           </form>

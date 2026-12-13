@@ -10,10 +10,188 @@ import { useCompare } from '../context/CompareContext';
 import useDebounce from '../hooks/useDebounce';
 import { useHeartPop } from '../hooks/useHeartPop';
 import { ProductCardSkeleton } from '../components/SkeletonLoader';
-import { Heart, ShoppingCart, Star, Filter, RotateCcw, ChevronLeft, ChevronRight, X, ArrowLeftRight, Check } from 'lucide-react';
+import { Heart, ShoppingCart, Star, Filter, RotateCcw, ChevronLeft, ChevronRight, X, ArrowLeftRight, Check, Search } from 'lucide-react';
 
 // Tracks whether the Shop grid entrance stagger has played in this app session
 let hasPlayedShopGridEntrance = false;
+
+// Defined at module scope so typing in Search does not unmount/remount the input
+const FilterPanelContent = ({
+  onClose,
+  search,
+  setSearch,
+  mobileSearchInput,
+  setMobileSearchInput,
+  mobileSearchRef,
+  onMobileSearchSubmit,
+  category,
+  setCategory,
+  categories,
+  minPrice,
+  setMinPrice,
+  maxPrice,
+  setMaxPrice,
+  rating,
+  setRating,
+  handleResetFilters
+}) => (
+  <div className="space-y-6">
+    <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+      <div className="flex items-center gap-2 font-bold text-slate-200">
+        <Filter size={18} className="text-indigo-400" />
+        Filters
+      </div>
+      <div className="flex items-center gap-3">
+        <button
+          onClick={handleResetFilters}
+          className="text-xs text-slate-400 hover:text-indigo-400 flex items-center gap-1 transition-smooth cursor-pointer"
+        >
+          <RotateCcw size={12} />
+          Reset
+        </button>
+        {/* Close button — only shown in mobile sheet */}
+        {onClose && (
+          <button
+            onClick={onClose}
+            className="p-1 text-slate-400 hover:text-slate-100 transition-smooth"
+            aria-label="Close filters"
+          >
+            <X size={20} />
+          </button>
+        )}
+      </div>
+    </div>
+
+    {/* Search Input */}
+    <div className="space-y-2">
+      <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Search</label>
+      {onClose ? (
+        <form onSubmit={onMobileSearchSubmit} className="relative">
+          <input
+            ref={mobileSearchRef}
+            type="search"
+            placeholder="Search products..."
+            value={mobileSearchInput}
+            onChange={(e) => setMobileSearchInput(e.target.value)}
+            className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl py-2.5 pl-4 pr-10 text-sm text-slate-100 outline-none transition-smooth"
+          />
+          <button
+            type="submit"
+            aria-label="Search products"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-indigo-400 cursor-pointer"
+          >
+            <Search size={16} />
+          </button>
+        </form>
+      ) : (
+        <input
+          type="text"
+          placeholder="Type to search..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl py-2.5 px-4 text-sm text-slate-100 outline-none transition-smooth"
+        />
+      )}
+    </div>
+
+    {/* Categories Filter */}
+    <div className="space-y-2">
+      <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Category</label>
+      <div className="flex flex-col gap-1">
+        <button
+          onClick={() => setCategory('')}
+          className={`text-left text-sm py-2 px-3 rounded-lg transition-smooth cursor-pointer ${
+            category === ''
+              ? 'bg-indigo-600 text-white font-semibold'
+              : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+          }`}
+        >
+          All Categories
+        </button>
+        {categories.map((cat) => (
+          <button
+            key={cat.slug}
+            onClick={() => setCategory(cat.slug)}
+            className={`text-left text-sm py-2 px-3 rounded-lg transition-smooth cursor-pointer ${
+              category === cat.slug
+                ? 'bg-indigo-600 text-white font-semibold'
+                : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+            }`}
+          >
+            {cat.name}
+          </button>
+        ))}
+      </div>
+    </div>
+
+    {/* Price Filter */}
+    <div className="space-y-2">
+      <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Price Range (₹)</label>
+      <div className="flex gap-2">
+        <input
+          type="number"
+          placeholder="Min"
+          value={minPrice}
+          onChange={(e) => setMinPrice(e.target.value)}
+          className="w-1/2 bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl py-2.5 px-3 text-sm text-slate-100 outline-none transition-smooth"
+        />
+        <input
+          type="number"
+          placeholder="Max"
+          value={maxPrice}
+          onChange={(e) => setMaxPrice(e.target.value)}
+          className="w-1/2 bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl py-2.5 px-3 text-sm text-slate-100 outline-none transition-smooth"
+        />
+      </div>
+    </div>
+
+    {/* Rating Filter */}
+    <div className="space-y-2">
+      <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Minimum Rating</label>
+      <div className="flex flex-col gap-1">
+        {['', '4', '3', '2'].map((star) => (
+          <button
+            key={star}
+            onClick={() => setRating(star)}
+            className={`text-left text-sm py-2 px-3 rounded-lg flex items-center gap-1.5 transition-smooth cursor-pointer ${
+              rating === star
+                ? 'bg-indigo-600 text-white font-semibold'
+                : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+            }`}
+          >
+            {star === '' ? (
+              <span>All Ratings</span>
+            ) : (
+              <>
+                <div className="flex text-amber-400">
+                  {Array.from({ length: Number(star) }).map((_, i) => (
+                    <Star key={i} size={12} className="fill-amber-400" />
+                  ))}
+                </div>
+                <span className="text-xs font-medium">& Up</span>
+              </>
+            )}
+          </button>
+        ))}
+      </div>
+    </div>
+
+    {/* Apply button for mobile sheet */}
+    {onClose && (
+      <button
+        onClick={() => {
+          const trimmed = mobileSearchInput.trim();
+          setMobileSearchInput(trimmed);
+          setSearch(trimmed);
+          onClose();
+        }}
+        className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 rounded-xl text-sm transition-smooth mt-2"
+      >
+        Apply Filters
+      </button>
+    )}
+  </div>
+);
 
 const Shop = () => {
   const { user } = useAuth();
@@ -29,6 +207,8 @@ const Shop = () => {
 
   // Filter States initialized from URL params
   const [search, setSearch] = useState(searchParams.get('search') || '');
+  const [mobileSearchInput, setMobileSearchInput] = useState(searchParams.get('search') || '');
+  const mobileSearchRef = useRef(null);
   const [category, setCategory] = useState(searchParams.get('category') || '');
   const [minPrice, setMinPrice] = useState(searchParams.get('minPrice') || '');
   const [maxPrice, setMaxPrice] = useState(searchParams.get('maxPrice') || '');
@@ -55,6 +235,19 @@ const Shop = () => {
       setSearch(querySearch);
     }
   }, [searchParams]);
+
+  // Keep mobile search box synced when search resets or changes from URL
+  useEffect(() => {
+    setMobileSearchInput(search);
+  }, [search]);
+
+  const handleMobileSearchSubmit = (e) => {
+    e.preventDefault();
+    const trimmed = mobileSearchInput.trim();
+    setMobileSearchInput(trimmed);
+    setSearch(trimmed);
+    mobileSearchRef.current?.blur();
+  };
 
   // Fetch Categories
   useEffect(() => {
@@ -161,6 +354,7 @@ const Shop = () => {
 
   const handleResetFilters = () => {
     setSearch('');
+    setMobileSearchInput('');
     setCategory('');
     setMinPrice('');
     setMaxPrice('');
@@ -183,140 +377,24 @@ const Shop = () => {
   // Count active filters for badge display
   const activeFilterCount = [category, minPrice, maxPrice, rating].filter(Boolean).length;
 
-  // The shared filter panel content (rendered in sidebar on desktop, sheet on mobile)
-  const FilterPanelContent = ({ onClose }) => (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-        <div className="flex items-center gap-2 font-bold text-slate-200">
-          <Filter size={18} className="text-indigo-400" />
-          Filters
-        </div>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={handleResetFilters}
-            className="text-xs text-slate-400 hover:text-indigo-400 flex items-center gap-1 transition-smooth cursor-pointer"
-          >
-            <RotateCcw size={12} />
-            Reset
-          </button>
-          {/* Close button — only shown in mobile sheet */}
-          {onClose && (
-            <button
-              onClick={onClose}
-              className="p-1 text-slate-400 hover:text-slate-100 transition-smooth"
-              aria-label="Close filters"
-            >
-              <X size={20} />
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Search Input */}
-      <div className="space-y-2">
-        <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Search</label>
-        <input
-          type="text"
-          placeholder="Type to search..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl py-2.5 px-4 text-sm text-slate-100 outline-none transition-smooth"
-        />
-      </div>
-
-      {/* Categories Filter */}
-      <div className="space-y-2">
-        <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Category</label>
-        <div className="flex flex-col gap-1">
-          <button
-            onClick={() => setCategory('')}
-            className={`text-left text-sm py-2 px-3 rounded-lg transition-smooth cursor-pointer ${
-              category === ''
-                ? 'bg-indigo-600 text-white font-semibold'
-                : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
-            }`}
-          >
-            All Categories
-          </button>
-          {categories.map((cat) => (
-            <button
-              key={cat.slug}
-              onClick={() => setCategory(cat.slug)}
-              className={`text-left text-sm py-2 px-3 rounded-lg transition-smooth cursor-pointer ${
-                category === cat.slug
-                  ? 'bg-indigo-600 text-white font-semibold'
-                  : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
-              }`}
-            >
-              {cat.name}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Price Filter */}
-      <div className="space-y-2">
-        <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Price Range (₹)</label>
-        <div className="flex gap-2">
-          <input
-            type="number"
-            placeholder="Min"
-            value={minPrice}
-            onChange={(e) => setMinPrice(e.target.value)}
-            className="w-1/2 bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl py-2.5 px-3 text-sm text-slate-100 outline-none transition-smooth"
-          />
-          <input
-            type="number"
-            placeholder="Max"
-            value={maxPrice}
-            onChange={(e) => setMaxPrice(e.target.value)}
-            className="w-1/2 bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl py-2.5 px-3 text-sm text-slate-100 outline-none transition-smooth"
-          />
-        </div>
-      </div>
-
-      {/* Rating Filter */}
-      <div className="space-y-2">
-        <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Minimum Rating</label>
-        <div className="flex flex-col gap-1">
-          {['', '4', '3', '2'].map((star) => (
-            <button
-              key={star}
-              onClick={() => setRating(star)}
-              className={`text-left text-sm py-2 px-3 rounded-lg flex items-center gap-1.5 transition-smooth cursor-pointer ${
-                rating === star
-                  ? 'bg-indigo-600 text-white font-semibold'
-                  : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
-              }`}
-            >
-              {star === '' ? (
-                <span>All Ratings</span>
-              ) : (
-                <>
-                  <div className="flex text-amber-400">
-                    {Array.from({ length: Number(star) }).map((_, i) => (
-                      <Star key={i} size={12} className="fill-amber-400" />
-                    ))}
-                  </div>
-                  <span className="text-xs font-medium">& Up</span>
-                </>
-              )}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Apply button for mobile sheet */}
-      {onClose && (
-        <button
-          onClick={onClose}
-          className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 rounded-xl text-sm transition-smooth mt-2"
-        >
-          Apply Filters
-        </button>
-      )}
-    </div>
-  );
+  const filterPanelProps = {
+    search,
+    setSearch,
+    mobileSearchInput,
+    setMobileSearchInput,
+    mobileSearchRef,
+    onMobileSearchSubmit: handleMobileSearchSubmit,
+    category,
+    setCategory,
+    categories,
+    minPrice,
+    setMinPrice,
+    maxPrice,
+    setMaxPrice,
+    rating,
+    setRating,
+    handleResetFilters
+  };
 
   return (
     <div className="bg-slate-950 text-slate-100 min-h-screen py-6 sm:py-8 px-4 sm:px-6 lg:px-8 overflow-x-hidden">
@@ -331,7 +409,7 @@ const Shop = () => {
           />
           {/* Slide-in panel from left */}
           <div className="relative z-10 w-[85vw] max-w-sm bg-slate-900 border-r border-slate-800 h-full overflow-y-auto p-5 animate-slideDown">
-            <FilterPanelContent onClose={() => setShowMobileFilters(false)} />
+            <FilterPanelContent {...filterPanelProps} onClose={() => setShowMobileFilters(false)} />
           </div>
         </div>
       )}
@@ -343,7 +421,7 @@ const Shop = () => {
 
           {/* Desktop Sidebar Filters (lg+) */}
           <div className="hidden lg:block bg-slate-900 border border-slate-800 p-6 rounded-2xl h-fit">
-            <FilterPanelContent onClose={null} />
+            <FilterPanelContent {...filterPanelProps} onClose={null} />
           </div>
 
           {/* Product Grid and Sorting/Pagination */}
